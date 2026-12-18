@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  username            String   @unique
+  passwordHash        String
+  nombre              String
+  regionClimatica     String   @default("NOA")
+  ciudad              String   @default("San Miguel de Tucumán")
+  tipoVivienda        String   @default("DEPARTAMENTO_BALCON")
+  nivelSol            String   @default("MEDIO")
+  priorizarAutoctonas Boolean  @default(true)
+  huertaVisibleAmigos Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  plantas             PlantaUsuario[]
+  analisis            AnalisisDiagnostico[]
+  amistadesEnviadas   Amistad[]             @relation("AmistadSolicitante")
+  amistadesRecibidas  Amistad[]             @relation("AmistadDestinatario")
+}
+
+model Especie {
+  id                  String   @id @default(cuid())
+  nombreComun         String
+  nombreCientifico    String   @unique
+  categoria           String
+  esAutoctona         Boolean  @default(false)
+  regionesCompatibles String
+  aptoDepartamento    Boolean  @default(true)
+  aptoCasa            Boolean  @default(true)
+  solRequerido        String
+  climaIdeal          String
+  temporadasSiembra   String
+  frecuenciaRiegoDias Int
+  luzDetalle          String
+  humedadDetalle      String
+  descripcion         String
+  imagenUrl           String
+
+  plantas             PlantaUsuario[]
+  reglas              ReglaDiagnostico[]
+
+  @@index([esAutoctona])
+  @@index([categoria])
+  @@index([solRequerido])
+  @@index([aptoDepartamento])
+  @@index([nombreComun])
+}
+
+model PlantaUsuario {
+  id                  String   @id @default(cuid())
+  usuarioId           String
+  especieId           String?
+  apodo               String
+  ubicacion           String   @default("Balcón")
+  fechaPlantacion     DateTime @default(now())
+  frecuenciaRiegoDias Int
+  ultimoRiego         DateTime @default(now())
+  proximoRiego        DateTime
+  estadoSalud         String   @default("SALUDABLE")
+  imagenUrl           String?
+  createdAt           DateTime @default(now())
+
+  usuario             Usuario               @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  especie             Especie?              @relation(fields: [especieId], references: [id], onDelete: SetNull)
+  eventos             EventoCuidado[]
+  analisis            AnalisisDiagnostico[]
+
+  @@index([usuarioId, proximoRiego])
+}
+
+model EventoCuidado {
+  id              String   @id @default(cuid())
+  plantaUsuarioId String
+  tipo            String
+  fecha           DateTime @default(now())
+  notas           String?
+
+  plantaUsuario   PlantaUsuario @relation(fields: [plantaUsuarioId], references: [id], onDelete: Cascade)
+
+  @@index([plantaUsuarioId, fecha])
+}
+
+model ReglaDiagnostico {
+  id              String  @id @default(cuid())
+  especieId       String?
+  sintomaClave    String
+  sustratoEstado  String
+  causaProbable   String
+  accionInmediata String
+  prevencion      String
+
+  especie         Especie? @relation(fields: [especieId], references: [id], onDelete: SetNull)
+}
+
+model AnalisisDiagnostico {
+  id                   String   @id @default(cuid())
+  usuarioId            String
+  plantaUsuarioId      String?
+  origenMotor          String
+  especieDetectada     String?
+  confianza            Float?
+  estadoSalud          String?
+  mensajeUsuario       String?
+  resultadoDiagnostico String
+  geminiInteractionId  String?
+  createdAt            DateTime @default(now())
+
+  usuario              Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  plantaUsuario        PlantaUsuario? @relation(fields: [plantaUsuarioId], references: [id], onDelete: SetNull)
+}
+
+model Amistad {
+  id             String   @id @default(cuid())
+  solicitanteId  String
+  destinatarioId String
+  estado         String   @default("PENDIENTE")
+  createdAt      DateTime @default(now())
+
+  solicitante    Usuario  @relation("AmistadSolicitante", fields: [solicitanteId], references: [id], onDelete: Cascade)
+  destinatario   Usuario  @relation("AmistadDestinatario", fields: [destinatarioId], references: [id], onDelete: Cascade)
+
+  @@unique([solicitanteId, destinatarioId])
+  @@index([destinatarioId, estado])
+}

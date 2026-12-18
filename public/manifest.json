@@ -1,0 +1,17 @@
+{
+  "name": "Smart-Leaf",
+  "short_name": "Smart-Leaf",
+  "description": "Tu guía inteligente de jardinería y huerto urbano adaptada a tu clima, vivienda y flora autóctona.",
+  "start_url": "/guia",
+  "display": "standalone",
+  "background_color": "#F7FAF7",
+  "theme_color": "#2E7D32",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
